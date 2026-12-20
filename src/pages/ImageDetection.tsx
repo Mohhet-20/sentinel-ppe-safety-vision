@@ -15,7 +15,7 @@ import { DetectionResultsTable } from "@/components/detection/DetectionResultsTa
 import { DetectionStatCards } from "@/components/detection/DetectionStatCards";
 import { ClassDistributionChart } from "@/components/detection/ClassDistributionChart";
 import { SessionHistoryPanel } from "@/components/detection/SessionHistoryPanel";
-import { IMAGE_SESSION_HISTORY, type BoundingBox, type SessionHistoryItem } from "@/lib/mock-detection-data";
+import type { BoundingBox, SessionHistoryItem } from "@/lib/mock-detection-data";
 import { ApiError, inferImage, resolveMediaUrl, type BackendDetectedObject } from "@/lib/api-client";
 import { detectionKind } from "@/lib/vision/class-style";
 
@@ -45,7 +45,7 @@ export default function ImageDetection() {
   const [boxes, setBoxes] = useState<BoundingBox[]>([]);
   const [processing, setProcessing] = useState(false);
   const [processingMs, setProcessingMs] = useState(0);
-  const [history, setHistory] = useState<SessionHistoryItem[]>(IMAGE_SESSION_HISTORY);
+  const [history, setHistory] = useState<SessionHistoryItem[]>([]);
   const [apiError, setApiError] = useState<string | null>(null);
   const [annotatedUrl, setAnnotatedUrl] = useState<string | null>(null);
 

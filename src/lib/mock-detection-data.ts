@@ -58,12 +58,6 @@ export interface SessionHistoryItem {
   processedAt: string;
 }
 
-export const IMAGE_SESSION_HISTORY: SessionHistoryItem[] = [
-  { id: "h1", fileName: "loading-dock-cam04.jpg", thumbnailColor: "#1b232f", detections: 6, violations: 1, avgConfidence: 0.93, processedAt: "10:41 AM" },
-  { id: "h2", fileName: "assembly-line-2.png", thumbnailColor: "#20180f", detections: 4, violations: 2, avgConfidence: 0.88, processedAt: "10:22 AM" },
-  { id: "h3", fileName: "warehouse-east-cam12.jpg", thumbnailColor: "#0f1a20", detections: 8, violations: 0, avgConfidence: 0.97, processedAt: "09:58 AM" },
-];
-
 export interface VideoDetectionEvent {
   id: string;
   timeSec: number;
@@ -72,9 +66,3 @@ export interface VideoDetectionEvent {
   severity: "critical" | "high" | "medium" | "low";
 }
 
-export const MOCK_CAMERAS = [
-  { id: "cam-01", name: "Loading Dock — CAM 01", status: "online" as const },
-  { id: "cam-02", name: "Assembly Line — CAM 02", status: "online" as const },
-  { id: "cam-03", name: "Warehouse East — CAM 03", status: "degraded" as const },
-  { id: "cam-04", name: "Perimeter Gate — CAM 04", status: "offline" as const },
-];

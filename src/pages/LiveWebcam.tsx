@@ -5,7 +5,6 @@ import {
   Camera,
   CircleDot,
   Fingerprint,
-  Grid2x2,
   Maximize2,
   Play,
   Radio,
@@ -14,8 +13,6 @@ import {
   Users,
   Video,
   VideoOff,
-  Wifi,
-  WifiOff,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -30,7 +27,7 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { StatTile } from "@/components/shared/StatTile";
-import { getClassColor, MOCK_CAMERAS } from "@/lib/mock-detection-data";
+import { getClassColor } from "@/lib/mock-detection-data";
 import {
   ApiError,
   inferWebcamFrame,
@@ -69,10 +66,8 @@ export default function LiveWebcam() {
   const [detectionCount, setDetectionCount] = useState(0);
   const [uniqueTracks, setUniqueTracks] = useState(0);
   const [liveBoxes, setLiveBoxes] = useState<BackendDetectedObject[]>([]);
-  const [gridMode, setGridMode] = useState(false);
-  const [cameras, setCameras] = useState<CameraSummary[]>(
-    MOCK_CAMERAS.map((cam) => ({ ...cam, site: null, zone: null })),
-  );
+  // Registered site cameras, from the API only; this browser's webcam can be bound to one of them.
+  const [cameras, setCameras] = useState<CameraSummary[]>([]);
 
   useEffect(() => {
     navigator.mediaDevices
@@ -83,10 +78,8 @@ export default function LiveWebcam() {
 
   useEffect(() => {
     listCameras()
-      .then((list) => {
-        if (list.length > 0) setCameras(list);
-      })
-      .catch(() => undefined); // keep the placeholder camera list if the API call fails
+      .then(setCameras)
+      .catch(() => undefined); // no site cameras to bind to; generic PPE rules still apply
   }, []);
 
   async function captureAndInferFrame() {
@@ -251,32 +244,10 @@ export default function LiveWebcam() {
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">Stream a live camera feed for real-time hazard and compliance monitoring.</p>
         </div>
-        <Button variant={gridMode ? "detect" : "secondary"} size="sm" onClick={() => setGridMode((g) => !g)}>
-          <Grid2x2 className="h-3.5 w-3.5" /> {gridMode ? "Single view" : "Multi-camera grid"}
-        </Button>
       </motion.div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex flex-col gap-4">
-          {gridMode ? (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {cameras.map((cam, i) => (
-                <div key={cam.id} className="hud-panel relative aspect-video overflow-hidden rounded-lg border border-border bg-[#05070a]">
-                  {i === 0 && active ? (
-                    <video autoPlay muted playsInline className="h-full w-full object-cover" ref={(el) => { if (el) el.srcObject = streamRef.current; }} />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center">
-                      <VideoOff className="h-6 w-6 text-muted-foreground/40" />
-                    </div>
-                  )}
-                  <div className="absolute left-2 top-2 flex items-center gap-1.5 rounded bg-black/60 px-2 py-0.5">
-                    {cam.status === "online" ? <Wifi className="h-3 w-3 text-success" /> : <WifiOff className="h-3 w-3 text-danger" />}
-                    <span className="font-mono text-[9px] text-white/80">{cam.name}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
             <div ref={stageRef} className="hud-panel relative aspect-video w-full overflow-hidden rounded-xl border border-border bg-[#05070a]">
               {active ? (
                 <video ref={videoRef} autoPlay muted playsInline className="h-full w-full object-cover" />
@@ -338,7 +309,6 @@ export default function LiveWebcam() {
                 </>
               )}
             </div>
-          )}
 
           <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-secondary/30 p-3">
             <div className="w-56">
@@ -409,6 +379,9 @@ export default function LiveWebcam() {
               <CardTitle className="text-sm">Stream Status</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-2 pt-1">
+              {cameras.length === 0 && (
+                <p className="text-xs text-muted-foreground">No site cameras registered. The feed runs with the generic PPE rules.</p>
+              )}
               {cameras.map((cam) => (
                 <div key={cam.id} className="flex items-center justify-between rounded-md border border-border/70 bg-secondary/20 px-2.5 py-2">
                   <span className="truncate text-xs text-foreground">{cam.name}</span>
