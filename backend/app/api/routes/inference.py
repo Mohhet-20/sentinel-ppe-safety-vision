@@ -183,6 +183,7 @@ async def infer_webcam(
                 boxes=result.boxes,
                 source_label=f"Live webcam: {session.camera_label}",
                 seen_violations=session.seen_violations,
+                tracked=True,
             ).created
         for incident in created:
             await broadcast_incident(

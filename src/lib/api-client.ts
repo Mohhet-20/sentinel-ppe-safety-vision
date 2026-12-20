@@ -593,22 +593,13 @@ export async function listWorkers(params: { department?: string; search?: string
 // System settings
 // ---------------------------------------------------------------------- //
 
+/** Every field is applied by the running pipeline: the thresholds by each detector call, the tracking age by
+ *  trackers created after the change. Held in server memory; a restart returns to the environment defaults. */
 export interface SystemSettings {
   detection: {
     confidence_threshold: number;
     iou_threshold: number;
-    tracker: string;
     max_tracking_age: number;
-  };
-  alerts: {
-    email_alerts: boolean;
-    push_alerts: boolean;
-    sms_alerts: boolean;
-    min_severity: string;
-  };
-  reports: {
-    auto_generate_daily: boolean;
-    recipients: string[];
   };
 }
 

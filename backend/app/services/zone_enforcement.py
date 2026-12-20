@@ -76,6 +76,8 @@ def enforce_frame(
     result.evaluated_people = len(people)
 
     for person in people:
+        if person.track_id is None:
+            continue  # tentative track: evaluated once confirmed, so one-frame false positives raise nothing
         zone: Zone | None = zone_service.resolve_zone_for_bbox(db, camera.id, person.bbox.model_dump())
         payloads = rule_engine.evaluate_frame(
             db,
@@ -88,7 +90,7 @@ def enforce_frame(
 
         for payload in payloads:
             violation = payload.missing_ppe or "zone_breach"
-            key = (person.track_id or f"untracked-{id(person)}", payload.zone_id, violation)
+            key = (person.track_id, payload.zone_id, violation)
             if key in seen:
                 continue
             seen.add(key)

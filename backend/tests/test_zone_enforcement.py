@@ -112,7 +112,7 @@ def test_global_rules_apply_outside_any_zone(db, camera):
 
 
 def test_tracker_never_matches_across_classes():
-    tracker = TrackerService("cam-test")
+    tracker = TrackerService("cam-test", min_hits=1)
     person = det("Person", 0.1, 0.1, 0.3, 0.6)
     tracker.update([person])
     helmet_same_spot = det("Hardhat", 0.1, 0.1, 0.3, 0.6)
@@ -137,3 +137,37 @@ def test_webcam_session_can_bind_to_a_site_camera(client, camera):
 def test_webcam_session_rejects_unknown_camera(client):
     response = client.post("/api/inference/webcam/start", data={"camera_id": "nope"}, headers=_auth(client))
     assert response.status_code == 404
+
+
+# --------------------------------------------------------------- tentative tracks (min_hits)
+
+
+def test_untracked_person_is_not_enforced_until_its_track_is_confirmed(db, camera):
+    add_zone(db, camera, LEFT_HALF, ZoneType.MANDATORY_PPE, ["hardhat"])
+    tentative = det("Person", 0.10, 0.30, 0.20, 0.60)  # track_id None: first frame of a tentative track
+    assert enforce_frame(db, camera=camera, boxes=[tentative], seen=set()).created == []
+
+
+def test_tracked_pipeline_ignores_one_frame_false_positives_and_raises_one_incident_per_real_violation(db):
+    from app.services.ppe_incident_rules import generate_incidents_from_detections
+
+    tracker = TrackerService("cam-fp")  # pipeline default: min_hits=2
+    seen: set = set()
+    created = []
+    for frame in range(6):
+        boxes = [det("NO-Hardhat", 0.20 + 0.005 * frame, 0.20, 0.10, 0.10, conf=0.8)]
+        if frame == 2:
+            boxes.append(det("NO-Hardhat", 0.70, 0.60, 0.10, 0.10, conf=0.6))  # a one-frame false positive
+        tracker.update(boxes)
+        created += generate_incidents_from_detections(
+            db, boxes=boxes, source_label="test", seen_violations=seen, tracked=True
+        ).created
+    assert len(created) == 1
+    assert created[0].track_id is not None
+
+
+def test_untracked_images_still_raise_incidents(db):
+    from app.services.ppe_incident_rules import generate_incidents_from_detections
+
+    boxes = [det("NO-Hardhat", 0.2, 0.2, 0.1, 0.1)]
+    assert len(generate_incidents_from_detections(db, boxes=boxes, source_label="image").created) == 1

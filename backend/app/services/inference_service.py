@@ -27,6 +27,7 @@ from typing import Any
 from app.core.config import settings
 from app.core.logging import logger
 from app.schemas.detection import DetectedObject, InferenceResult
+from app.services import runtime_settings
 
 
 class InferenceService:
@@ -153,8 +154,8 @@ class InferenceService:
             results = self.model.predict(
                 str(image_path),
                 device=None if self.device == "AUTO" else self.device.lower(),
-                conf=settings.MODEL_CONFIDENCE_THRESHOLD,
-                iou=settings.MODEL_IOU_THRESHOLD,
+                conf=runtime_settings.detection().confidence_threshold,
+                iou=runtime_settings.detection().iou_threshold,
                 verbose=False,
             )
         except Exception:  # noqa: BLE001
@@ -189,8 +190,8 @@ class InferenceService:
         results = self.model.predict(
             frame,
             device=None if self.device == "AUTO" else self.device.lower(),
-            conf=settings.MODEL_CONFIDENCE_THRESHOLD,
-            iou=settings.MODEL_IOU_THRESHOLD,
+            conf=runtime_settings.detection().confidence_threshold,
+            iou=runtime_settings.detection().iou_threshold,
             verbose=False,
         )
         boxes = self._parse_ultralytics_result(results[0]) if results else []
@@ -226,8 +227,8 @@ class InferenceService:
                     predictions = self.model.predict(
                         frame,
                         device=None if self.device == "AUTO" else self.device.lower(),
-                        conf=settings.MODEL_CONFIDENCE_THRESHOLD,
-                        iou=settings.MODEL_IOU_THRESHOLD,
+                        conf=runtime_settings.detection().confidence_threshold,
+                        iou=runtime_settings.detection().iou_threshold,
                         verbose=False,
                     )
                     boxes = self._parse_ultralytics_result(predictions[0]) if predictions else []
@@ -256,8 +257,8 @@ class InferenceService:
             predictions = self.model.predict(
                 frame,
                 device=None if self.device == "AUTO" else self.device.lower(),
-                conf=settings.MODEL_CONFIDENCE_THRESHOLD,
-                iou=settings.MODEL_IOU_THRESHOLD,
+                conf=runtime_settings.detection().confidence_threshold,
+                iou=runtime_settings.detection().iou_threshold,
                 verbose=False,
             )
             boxes = self._parse_ultralytics_result(predictions[0]) if predictions else []

@@ -73,6 +73,7 @@ def generate_incidents_from_detections(
     zone_id: str | None = None,
     seen_violations: set[tuple[str, str]] | None = None,
     frame: Any | None = None,
+    tracked: bool = False,
 ) -> IncidentGenerationResult:
     """
     Scans `boxes` for violation classes and creates an Incident per new
@@ -81,6 +82,11 @@ def generate_incidents_from_detections(
 
     If `frame` (a BGR numpy array) is provided, a screenshot is saved and
     attached to each new incident.
+
+    `tracked=True` (video jobs, webcam sessions) means the boxes went through a
+    tracker: a box without a track ID belongs to a still-tentative track and is
+    skipped; it raises its incident once the track is confirmed. Without a
+    tracker (single images) every violation box is considered.
     """
     seen = seen_violations if seen_violations is not None else set()
     result = IncidentGenerationResult()
@@ -90,6 +96,8 @@ def generate_incidents_from_detections(
         if classification is None:
             continue
 
+        if tracked and box.track_id is None:
+            continue
         label, severity = classification
         dedupe_key = (box.track_id or f"untracked-{box.class_id}", label)
         if dedupe_key in seen:

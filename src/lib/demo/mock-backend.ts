@@ -155,9 +155,7 @@ let users: UserBase[] = [
 ];
 
 let settings: SystemSettings = {
-  detection: { confidence_threshold: 0.35, iou_threshold: 0.5, tracker: "bytetrack", max_tracking_age: 30 },
-  alerts: { email_alerts: true, push_alerts: true, sms_alerts: false, min_severity: "medium" },
-  reports: { auto_generate_daily: true, recipients: ["safety@sentinel-ai.com"] },
+  detection: { confidence_threshold: 0.35, iou_threshold: 0.5, max_tracking_age: 30 },
 };
 
 const audit: AuditLogEntry[] = [];

@@ -95,3 +95,30 @@ test("guided tour ticks off steps from real activity", async ({ page }) => {
   await expect(page.getByText("Detection complete").first()).toBeVisible({ timeout: 120_000 });
   await expect(page.getByRole("button", { name: /Tour [1-9]\/5/ })).toBeVisible();
 });
+
+test("detection settings round-trip and only expose settings the pipeline applies", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Launch live demo" }).first().click();
+  await expect(page).toHaveURL(/\/app$/);
+  // Navigate in-app throughout: a full page load restarts the demo's in-memory backend.
+  await page.getByRole("button", { name: "Close tour" }).click();
+  const nav = page.getByRole("navigation");
+  await nav.getByRole("link", { name: "Settings", exact: true }).click();
+
+  const confidence = page.getByRole("slider", { name: "Confidence threshold" });
+  await expect(confidence).toHaveAttribute("aria-valuenow", "35");
+  await confidence.focus();
+  await page.keyboard.press("ArrowRight");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Detection settings applied").first()).toBeVisible();
+
+  await nav.getByRole("link", { name: "Analytics", exact: true }).click();
+  await expect(page).toHaveURL(/\/app\/analytics$/);
+  await nav.getByRole("link", { name: "Settings", exact: true }).click();
+  await expect(page.getByRole("slider", { name: "Confidence threshold" })).toHaveAttribute("aria-valuenow", "36");
+  await expect(page.getByText("SMS alerts")).toHaveCount(0);
+  await expect(page.getByText("GPU acceleration")).toHaveCount(0);
+  if (process.env.SETTINGS_SCREENSHOT) await page.screenshot({ path: process.env.SETTINGS_SCREENSHOT });
+  expect(errors).toEqual([]);
+});

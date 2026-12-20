@@ -27,6 +27,7 @@ aiofiles==24.1.0
 # --- Computer vision ---
 opencv-python-headless==4.10.0.84
 numpy==1.26.4
+scipy==1.17.1  # tracker assignment (also required by ultralytics)
 
 # --- AI inference (Ultralytics YOLO; pulls in PyTorch).  CPU-only wheels: install
 #     torch from https://download.pytorch.org/whl/cpu first (see CI workflow).  The

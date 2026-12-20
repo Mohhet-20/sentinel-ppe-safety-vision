@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
 from app.core.logging import logger
+from app.services import runtime_settings
 from app.services.tracker_service import TrackerService
 
 _STATS_WINDOW = 60
@@ -74,7 +75,9 @@ class WebcamSessionRegistry:
             session_id=session_id,
             camera_label=camera_label,
             started_at=datetime.now(timezone.utc),
-            tracker=TrackerService(camera_id=f"webcam:{session_id[:8]}"),
+            tracker=TrackerService(
+                camera_id=f"webcam:{session_id[:8]}", max_age=runtime_settings.detection().max_tracking_age
+            ),
             camera_id=camera_id,
         )
         self._sessions[session_id] = session

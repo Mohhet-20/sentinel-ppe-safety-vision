@@ -16,7 +16,7 @@ class TrackingSessionStatus(str, enum.Enum):
 
 class TrackingSession(TimestampMixin, Base):
     """
-    One row per tracked object lifecycle on a camera (a ByteTrack `track_id`
+    One row per tracked object lifecycle on a camera (a TrackerService `track_id`
     from first appearance to loss/end). Stores the running motion history
     ("trajectory") so the frontend can draw a worker's path and the Rule
     Engine can evaluate dwell time / zone entry over time rather than a

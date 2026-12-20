@@ -31,9 +31,7 @@ def test_audit_category_filter(client):
         "/api/settings",
         headers=headers,
         json={
-            "detection": {"confidence_threshold": 0.6, "iou_threshold": 0.45, "tracker": "bytetrack", "max_tracking_age": 30},
-            "alerts": {"email_alerts": True, "push_alerts": True, "sms_alerts": False, "min_severity": "medium"},
-            "reports": {"auto_generate_daily": True, "recipients": []},
+            "detection": {"confidence_threshold": 0.6, "iou_threshold": 0.45, "max_tracking_age": 30},
         },
     )
     logs = client.get("/api/audit?category=configuration", headers=headers).json()

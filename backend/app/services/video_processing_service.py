@@ -1,14 +1,14 @@
 """
 Orchestrates the full video inference pipeline:
 
-    validate -> open capture -> per-frame [YOLO inference -> ByteTrack-style
-    tracking -> draw boxes/track IDs -> write to output video] -> aggregate
-    stats -> auto-generate PPE-violation incidents -> return summary.
+    validate -> open capture -> per-frame [YOLO inference -> tracking
+    (TrackerService: motion prediction + optimal IoU assignment) -> draw
+    boxes/track IDs -> write to output video] -> aggregate stats ->
+    auto-generate PPE-violation incidents -> return summary.
 
 Kept separate from InferenceService (which stays a thin per-frame model
-wrapper) so this orchestration layer can evolve — e.g. swap in real
-Ultralytics ByteTrack (`model.track(..., tracker="bytetrack.yaml")`)
-without touching the model-loading code.
+wrapper) so this orchestration layer can evolve without touching the
+model-loading code.
 """
 import time
 from dataclasses import dataclass
@@ -21,6 +21,7 @@ from app.core.logging import logger
 from app.schemas.detection import IncidentSummaryEntry, VideoInferenceResult, VideoTimelineEvent
 from app.services.inference_service import inference_service
 from app.services.ppe_incident_rules import classify_violation, generate_incidents_from_detections
+from app.services import runtime_settings
 from app.services.tracker_service import TrackerService
 from app.utils.annotate import draw_boxes_on_frame
 from app.utils.video_validation import open_video_capture
@@ -79,7 +80,9 @@ def process_video_file(
     # detection/annotation succeeded. "avc1" (H.264) is broadly browser-playable.
     writer = cv2.VideoWriter(str(output_path), cv2.VideoWriter_fourcc(*"avc1"), source_fps, (frame_width, frame_height))
 
-    tracker = TrackerService(camera_id=f"video:{source_path.stem}")
+    tracker = TrackerService(
+        camera_id=f"video:{source_path.stem}", max_age=runtime_settings.detection().max_tracking_age
+    )
     stats = _RunningStats()
     timeline: list[VideoTimelineEvent] = []
     seen_violations: set[tuple[str, str]] = set()
@@ -140,6 +143,7 @@ def process_video_file(
                     source_label=source_label,
                     seen_violations=seen_violations,
                     frame=frame,
+                    tracked=True,
                 )
                 for incident in generation.created:
                     incident_ids.append(incident.id)
