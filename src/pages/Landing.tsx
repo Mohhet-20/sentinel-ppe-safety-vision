@@ -42,7 +42,7 @@ const reveal = {
 } as const;
 
 const STATS = [
-  { value: "0.744", label: "mAP@50 on PPE benchmark" },
+  { value: "0.78", label: "mAP@50 in-domain (0.31–0.45 on unseen data)" },
   { value: "10", label: "PPE & hazard classes" },
   { value: "57", label: "typed REST endpoints" },
   { value: "100", label: "Lighthouse accessibility" },

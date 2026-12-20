@@ -38,7 +38,7 @@ for the server. You can:
 | | |
 |---|---|
 | **Detect** | YOLOv8 PPE model (hard hats, vests, masks, people, machinery, plus their `NO-*` violations) across **images, uploaded video and live webcam** through a single inference service. |
-| **Track** | Class-aware IoU tracking assigns stable IDs, so one worker missing a hard hat for 300 frames creates **one** incident, not 300. |
+| **Track** | Class-aware tracking (constant-velocity prediction, optimal IoU assignment, two-frame confirmation) assigns stable IDs, so one worker missing a hard hat for 300 frames creates **one** incident, not 300, and a one-frame false positive creates none. |
 | **Enforce** | Polygon zones per camera (mandatory-PPE, restricted, danger) plus site-wide rules. Each person is checked against the PPE **they** are wearing (spatial association), in the zone **they** stand in. |
 | **Act** | Violations become severity-ranked incidents with evidence screenshots, assignment and resolution workflow, pushed live over a WebSocket to every open dashboard. |
 | **Understand** | Compliance KPIs, violation trends, worker risk ranking, camera hot-spots and rule-based weekly insights, all computed from live data. |
@@ -79,7 +79,7 @@ flowchart LR
 
   subgraph Server["FastAPI backend"]
     API["routes/ (thin)"] --> INF["InferenceService<br/>Ultralytics YOLO, hot-reload"]
-    INF --> TRK["TrackerService<br/>IoU tracking"]
+    INF --> TRK["TrackerService<br/>motion + optimal IoU assignment"]
     TRK --> RULES["zone_enforcement + rule_engine<br/>per-person, dedupe per track"]
     RULES --> DB[("SQLAlchemy<br/>SQLite / Postgres")]
     RULES --> WS["/ws/live broadcaster"]
@@ -102,6 +102,7 @@ The parts most worth reading:
 - **In-browser YOLO inference:** [`src/lib/vision/detector.ts`](src/lib/vision/detector.ts) and [`yolo-postprocess.ts`](src/lib/vision/yolo-postprocess.ts). Letterboxing, decoding the raw `[1, 14, 8400]` head, per-class NMS and mapping back to source coordinates, all hand-written and unit-tested. The model and runtime load lazily, so the landing page never pays for them up front.
 - **One rulebook, two languages:** violation classification lives in [`ppe_incident_rules.py`](backend/app/services/ppe_incident_rules.py) and is mirrored in TypeScript, with tests on both sides asserting the same mapping.
 - **Zone enforcement with spatial association:** [`zone_enforcement.py`](backend/app/services/zone_enforcement.py) resolves each tracked person's zone (ray-casting point-in-polygon) and attributes PPE by box geometry. Writing it surfaced two latent bugs, both now covered by regression tests: a hard hat *anywhere* in frame used to satisfy *everyone*, and site-wide rules were silently skipped during evaluation. A TypeScript mirror powers the demo and is held to the same test fixtures.
+- **Tracking, measured:** [`tracker_service.py`](backend/app/services/tracker_service.py) predicts each track forward with a constant-velocity model, assigns detections with the Hungarian algorithm and confirms a track only after two consecutive hits. On a controlled synthetic benchmark ([docs/TRACKING.md](docs/TRACKING.md), `scripts/tracker_benchmark.py`) this raises IDF1 by 0.10-0.13 over the earlier sequential matcher, cuts identity switches by 38-47%, and brings distinct tracks per real worker from 6-14 down to about 2.5. A ByteTrack-style low-confidence stage is implemented but opt-in.
 - **Incident deduplication:** violations are keyed by `(track, zone, violation)` across frames, which is what makes video and webcam usable in practice.
 - **Single shared WebSocket:** [`LiveChannelProvider`](src/providers/LiveChannelProvider.tsx) owns one connection per session with exponential-backoff reconnect and fans events out to subscribers. A live incident invalidates exactly the dashboard queries that depend on it.
 - **Auth that degrades gracefully:** silent access-token refresh with a single retry, then a clean logout. The API **refuses to boot in production** with a weak JWT secret, the default admin password, `DEBUG` on, or wildcard CORS ([`config.py`](backend/app/core/config.py)).
@@ -154,9 +155,9 @@ cameras, workers, zones and rules. Or run everything with
 ## Testing
 
 ```bash
-cd backend && pytest       # 76 API, service, tracking and zone-enforcement tests
+cd backend && pytest       # 97 API, service, tracking, settings, access-control and zone-enforcement tests
 npm test                   # 22 Vitest: YOLO decoding, NMS, violation & zone rules, analytics
-npm run test:e2e           # 7 Playwright: landing, in-browser inference, live feeds, tour, every page
+npm run test:e2e           # 8 Playwright: landing, in-browser inference, live feeds, tour, every page, settings
 npm run lint && npm run typecheck
 ```
 
@@ -166,11 +167,15 @@ headers, so it exercises real model inference in headless Chromium.
 
 ## The model
 
-| Metric (validation) | Value |
+| mAP@0.50, measured here on held-out test images | Value |
 |---|---|
-| mAP@0.50 | 0.744 |
-| mAP@0.50:0.95 | 0.436 |
-| Precision / Recall | 0.831 / 0.685 |
+| Same dataset family as the model's training data (Construction Site Safety, 279 images, 10 classes) | 0.775 |
+| Independent source ds1 (833 images; person, hard hat, vest, mask) | 0.451 |
+| Independent source ds2 (1,699 images; person, hard hat, vest) | 0.312 |
+
+The publisher reports mAP@0.50 = 0.744 on their own validation split, which the in-domain result reproduces. On
+sources it has not seen, accuracy roughly halves, and the violation classes (NO-Hardhat and so on) can only be
+measured in-domain. Method, per-class numbers and caveats: [docs/MODEL_EVALUATION.md](docs/MODEL_EVALUATION.md).
 
 Pretrained YOLOv8n from [`Hansung-Cho/yolov8-ppe-detection`](https://huggingface.co/Hansung-Cho/yolov8-ppe-detection)
 (MIT), chosen after comparing alternatives
@@ -189,7 +194,7 @@ and fine-tuning your own model lives in [`ml/scripts`](ml/scripts)
 
 - Zone enforcement runs on live webcam sessions bound to a site camera ("Monitor as CAM-…"); uploaded video still uses the always-on PPE rules.
 - The bundled model doesn't detect goggles, gloves or boots, and can mistake caps for hard hats at a distance.
-- Settings are held in memory on the server; SQLite is used by default (Postgres-ready via SQLAlchemy).
+- Detection settings (confidence, NMS IoU, tracking age) are applied live but held in server memory, so a restart returns to the environment defaults; changes are recorded in the audit log. SQLite is used by default (Postgres-ready via SQLAlchemy).
 - In demo mode, PDF/Excel export and annotated video re-encoding are server-only; CSV export and video timeline analysis work in the browser.
 
 ## Repository map
