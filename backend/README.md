@@ -17,7 +17,7 @@ For Docker / production deployment, see `../docs/DEPLOYMENT.md`.
 - FastAPI + Uvicorn
 - SQLAlchemy 2.0 (declarative, typed `Mapped[...]` columns) + Alembic migrations
 - Pydantic v2 / pydantic-settings
-- JWT auth (`python-jose`) with access + refresh tokens, bcrypt password hashing (`passlib`)
+- JWT auth (`PyJWT`) with access + refresh tokens, bcrypt password hashing (`passlib`)
 - Ultralytics YOLO (lazy-loaded, any compatible `.pt` checkpoint) + OpenCV, OpenVINO-export-ready
 - WebSockets (`/ws/live`) — detections, tracking updates, incidents, telemetry
 - reportlab / openpyxl for real PDF / Excel report generation

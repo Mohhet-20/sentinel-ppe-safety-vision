@@ -116,7 +116,7 @@ The parts most worth reading:
 | Layer | Tools |
 |---|---|
 | Frontend | React 19, TypeScript, Vite, TanStack Query, React Router, Tailwind CSS + Radix UI (shadcn), Framer Motion, Recharts |
-| Backend | FastAPI, SQLAlchemy 2, Pydantic v2, Alembic, WebSockets, python-jose (JWT), passlib/bcrypt, reportlab, openpyxl |
+| Backend | FastAPI, SQLAlchemy 2, Pydantic v2, Alembic, WebSockets, PyJWT, passlib/bcrypt, reportlab, openpyxl |
 | Computer vision | Ultralytics YOLOv8, OpenCV, ONNX, onnxruntime-web |
 | Quality | pytest, Vitest, Playwright, ESLint, `tsc --strict`, GitHub Actions |
 | Delivery | Docker Compose, nginx, Vercel |
@@ -132,7 +132,7 @@ npm run dev          # http://localhost:5173 → "Launch live demo"
 
 ### Full stack
 
-Prerequisites: Node 20+, Python 3.11+.
+Prerequisites: Node 22+, Python 3.11+.
 
 ```bash
 # backend

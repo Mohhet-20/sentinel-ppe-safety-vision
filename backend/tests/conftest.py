@@ -2,6 +2,12 @@
 Pytest fixtures: an isolated in-memory SQLite DB per test session, and a
 TestClient wired to use it instead of the real `sentinel.db`.
 """
+import os
+
+# A test-only signing key of the length HS256 needs (the built-in development default is shorter, and PyJWT warns
+# about short HMAC keys). Set before the app's settings are imported.
+os.environ.setdefault("SECRET_KEY", "test-only-signing-key-0123456789abcdef")
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
